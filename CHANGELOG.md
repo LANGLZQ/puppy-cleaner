@@ -1,5 +1,18 @@
 # 更新日志
 
+## v1.1.0（2026-12-22）
+卸载残留自动化：自动识别已删除软件没删干净的文件夹并清理。
+- 扫描 Program Files/(x86)、AppData Local/Roaming、ProgramData、开始菜单
+  （Linux/macOS 对应 ~/.config、~/.local/share、~/Library 等）
+- 识别：空文件夹、安装目录已无程序且不在已安装名单的残留目录、失效快捷方式
+  （.lnk/.desktop 目标不存在）；每项给置信度（高/中）、大小和理由
+- 自动模式：高置信度一键全清（预览+确认，进回收站/隔离区可找回）；
+  中置信度默认不自动删；绝不静默删除
+- 注册表卸载项指向不存在路径只提示，不删注册表
+- 系统厂商目录、用户数据目录、白名单保护；GUI 新增「卸载残留」页签；
+  CLI 新增 leftover / auto-clean 命令
+- 测试 12 个全过（新增残留识别、自动清理、保护名单 3 个）
+
 ## v1.0.0（2026-12-22）
 首个版本。集合 WizTree/BleachBit/Dism++/CCleaner/TreeSize/WinDirStat/CleanMyMac/
 火绒/腾讯电脑管家/360 的优点（只学功能，不学广告捆绑）：
