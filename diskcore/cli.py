@@ -29,6 +29,12 @@ def main(argv=None) -> int:
     o = sub.add_parser("old", help="长期未用大文件（只提示）")
     o.add_argument("path", nargs="?", default=".")
     o.add_argument("--days", type=int, default=365)
+    sub.add_parser("leftover", help="扫描已卸载软件残留（只看不删，带置信度）")
+    ac = sub.add_parser("auto-clean",
+                        help="自动清理卸载残留：预览后确认，高置信度一键全清（进回收站）")
+    ac.add_argument("--all", action="store_true",
+                    help="连中置信度一起清（默认只清高置信度）")
+    ac.add_argument("--yes", action="store_true", help="跳过确认（慎用）")
     sh = sub.add_parser("shred", help="文件粉碎（多轮覆写删除）")
     sh.add_argument("path")
     sub.add_parser("gui", help="打开图形界面")
@@ -115,6 +121,40 @@ def main(argv=None) -> int:
     if args.cmd == "old":
         for e in core.find_old(args.path, args.days):
             print(f"{core.human(e.size):>10} {e.path}")
+        return 0
+    if args.cmd in ("leftover", "auto-clean"):
+        items = core.scan_leftovers()
+        if not items:
+            print("没发现卸载残留，挺干净。")
+            return 0
+        print("发现卸载残留（扫描只看不删）：")
+        for it in items:
+            mark = "" if it.cleanable else "（只提示）"
+            print(f"  [{it.confidence}置信] {it.kind}{mark} {core.human(it.size)} "
+                  f"{it.path} — {it.reason}")
+        if args.cmd == "leftover":
+            print("\n清理请运行：puppy-cleaner auto-clean（高置信度一键全清，删除进回收站）")
+            return 0
+        chosen = [i for i in items if i.cleanable
+                  and (args.all or i.confidence == "高")]
+        if not chosen:
+            print("\n没有可自动清理的高置信度残留。")
+            return 0
+        print(f"\n自动清理预览（{len(chosen)} 项，合计约 "
+              f"{core.human(sum(i.size for i in chosen))}，进回收站可找回）：")
+        for it in chosen:
+            print(f"  {it.kind} {core.human(it.size)} {it.path}")
+        if not args.yes:
+            ans = input("确认清理？输入 yes 继续：").strip().lower()
+            if ans != "yes":
+                print("已取消，什么都没删。")
+                return 0
+        res = core.clean_leftovers(chosen, core.load_whitelist(),
+                                   auto=not args.all)
+        print(f"已清理 {res.removed} 项，释放约 {core.human(res.freed)}；"
+              f"保护跳过 {res.skipped_protected}，白名单跳过 {res.skipped_whitelist}")
+        for e in res.errors:
+            print("  跳过：", e)
         return 0
     if args.cmd == "shred":
         ok = core.shred(Path(args.path))

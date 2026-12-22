@@ -136,5 +136,63 @@ def run_gui() -> int:
     ttk.Button(btns3, text="找重复文件", command=do_dup).pack(side="left", padx=6)
     ttk.Label(btns3, text="目录用「空间分析」页选的路径；只提示，删除请自行确认").pack(side="left")
 
+    # ---- 卸载残留（自动化） ----
+    tab4 = ttk.Frame(nb); nb.add(tab4, text="卸载残留")
+    status4 = tk.StringVar(value="自动识别已卸载软件没删干净的文件夹；先扫描预览，确认后才清，进回收站")
+    lo_frame = ttk.Frame(tab4); lo_frame.pack(fill="both", expand=True, padx=8, pady=6)
+    lo_checks: list[tuple[tk.BooleanVar, core.Leftover]] = []
+
+    def do_leftover_scan():
+        status4.set("扫描卸载残留中…")
+        def done(items):
+            for w in lo_frame.winfo_children():
+                w.destroy()
+            lo_checks.clear()
+            if not items:
+                ttk.Label(lo_frame, text="没发现卸载残留，挺干净。").pack(anchor="w")
+            for it in items:
+                var = tk.BooleanVar(value=(it.cleanable and it.confidence == "高"))
+                lo_checks.append((var, it))
+                label = (f"[{it.confidence}置信] {it.kind}  {core.human(it.size)}  "
+                         f"{it.path} — {it.reason}")
+                ttk.Checkbutton(lo_frame, text=label, variable=var,
+                                state="normal" if it.cleanable else "disabled"
+                                ).pack(anchor="w")
+            high = [i for i in items if i.cleanable and i.confidence == "高"]
+            status4.set(f"共 {len(items)} 项残留，其中高置信度 {len(high)} 项"
+                        f"（约 {core.human(sum(i.size for i in high))}）可一键全清")
+        bg(core.scan_leftovers, done)
+
+    def do_leftover_clean(auto=False):
+        if auto:
+            chosen = [i for _v, i in lo_checks
+                      if i.cleanable and i.confidence == "高"]
+        else:
+            chosen = [i for v, i in lo_checks if v.get() and i.cleanable]
+        if not chosen:
+            messagebox.showinfo("提示", "没有可清理的残留，先扫描。")
+            return
+        preview = "\n".join(f"{i.kind}：{i.path}（{core.human(i.size)}）"
+                            for i in chosen[:20])
+        if len(chosen) > 20:
+            preview += f"\n…等共 {len(chosen)} 项"
+        if not messagebox.askyesno("残留清理确认",
+                f"将清理以下卸载残留（进回收站，可找回）：\n\n{preview}\n\n"
+                f"合计约 {core.human(sum(i.size for i in chosen))}\n确认清理？"):
+            return
+        def done(res):
+            messagebox.showinfo("完成",
+                f"已清理 {res.removed} 项，释放约 {core.human(res.freed)}")
+            do_leftover_scan()
+        bg(lambda: core.clean_leftovers(chosen, core.load_whitelist(), auto=auto), done)
+
+    btns4 = ttk.Frame(tab4); btns4.pack(fill="x", padx=8)
+    ttk.Button(btns4, text="扫描残留", command=do_leftover_scan).pack(side="left")
+    ttk.Button(btns4, text="自动清理高置信度",
+               command=lambda: do_leftover_clean(auto=True)).pack(side="left", padx=6)
+    ttk.Button(btns4, text="清理勾选项",
+               command=lambda: do_leftover_clean(auto=False)).pack(side="left")
+    ttk.Label(tab4, textvariable=status4).pack(anchor="w", padx=8, pady=4)
+
     root.mainloop()
     return 0
