@@ -74,12 +74,19 @@ class TestDiskCleaner(unittest.TestCase):
         defs = [("t", "测试", "", "低", [junk], False)]
         cats = core.scan_junk(defs)
         old_home = os.environ.get("HOME")
+        old_trash = os.environ.get("PUPPY_CLEANER_TRASH_DIR")
         os.environ["HOME"] = str(self.root)  # 隔离区落到临时目录
+        # Windows 默认走系统回收站，必须显式指定隔离区才能验证可找回
+        os.environ["PUPPY_CLEANER_TRASH_DIR"] = str(self.root / ".puppy-cleaner-trash")
         try:
             res = core.clean_categories(cats)
         finally:
             if old_home:
                 os.environ["HOME"] = old_home
+            if old_trash:
+                os.environ["PUPPY_CLEANER_TRASH_DIR"] = old_trash
+            else:
+                os.environ.pop("PUPPY_CLEANER_TRASH_DIR", None)
         self.assertEqual(res.removed, 1)
         self.assertFalse((junk / "a.tmp").exists())
         recovered = list((self.root / ".puppy-cleaner-trash").rglob("a.tmp"))
@@ -99,7 +106,7 @@ class TestDiskCleaner(unittest.TestCase):
     def test_human_and_version(self):
         self.assertEqual(core.human(512), "512 B")
         self.assertIn("KB", core.human(2048))
-        self.assertEqual(core.VERSION, "1.1.0")
+        self.assertEqual(core.VERSION, "1.5.0")
 
     def _leftover_fixture(self):
         pf = self.root / "Program Files"; pf.mkdir()
@@ -145,12 +152,18 @@ class TestDiskCleaner(unittest.TestCase):
                                     installed_locations=[],
                                     include_registry=False)
         old_home = os.environ.get("HOME")
+        old_trash = os.environ.get("PUPPY_CLEANER_TRASH_DIR")
         os.environ["HOME"] = str(self.root)
+        os.environ["PUPPY_CLEANER_TRASH_DIR"] = str(self.root / ".puppy-cleaner-trash")
         try:
             res = core.clean_leftovers(items, auto=True)  # 自动模式只清高置信
         finally:
             if old_home:
                 os.environ["HOME"] = old_home
+            if old_trash:
+                os.environ["PUPPY_CLEANER_TRASH_DIR"] = old_trash
+            else:
+                os.environ.pop("PUPPY_CLEANER_TRASH_DIR", None)
         self.assertEqual(res.removed, 3)  # EmptyApp + GoneApp + Gone.desktop
         self.assertFalse((pf / "EmptyApp").exists())
         self.assertFalse((pf / "GoneApp").exists())
