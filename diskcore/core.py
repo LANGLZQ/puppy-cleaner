@@ -27,7 +27,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
-VERSION = "1.5.0"
+VERSION = "1.5.1"
 APP_NAME = "小狗磁盘清理"
 EN_NAME = "puppy-cleaner"
 
@@ -1679,12 +1679,14 @@ def plan_file_operation(paths, action: str, dest_dir=None,
         if not name or name in (".", "..") or "/" in name or "\\" in name:
             raise ValueError("新名字不能为空，也不能带路径分隔符")
         src = srcs[0]
-        size, _ = _dir_size(src) if src.exists() else (0, 0)
+        size, _ = (0, 0) if is_protected(src) else (_dir_size(src) if src.exists() else (0, 0))
         return [FileOpItem(src, src.parent / name, size, action)]
     taken: set[str] = set()
     plan = []
     for src in srcs:
-        size, _ = _dir_size(src) if src.exists() else (0, 0)
+        # 保护目录绝不遍历算大小：Windows System32 体积大且多无权限，遍历会卡死/报错；
+        # execute 阶段会直接拦截，这里大小记 0 即可。
+        size, _ = (0, 0) if is_protected(src) else (_dir_size(src) if src.exists() else (0, 0))
         dest = None
         if action in ("copy", "move"):
             if not dest_dir:
@@ -2360,11 +2362,25 @@ def dev_cache_definitions(home: Path | None = None):
     """全局开发工具缓存（包管理器缓存等）。返回 scan_junk 可用的定义元组。
     风险：低=删后自动重下/重建；中=重下载量大或含工具链，默认不勾。"""
     h = Path(home) if home else _home()
-    local = Path(os.environ.get("LOCALAPPDATA", h / "AppData/Local")) \
+    def _appdata(env_name, fallback):
+        # 环境变量指向 home 之外时不用：测试假 HOME / 便携模式下真实 AppData 会串数据，
+        # 也是 Windows CI 上开发缓存大小对不上的根源。
+        env = os.environ.get(env_name)
+        if env:
+            ep = Path(env)
+            try:
+                if ep.resolve() == h.resolve() or h.resolve() in ep.resolve().parents:
+                    return ep
+            except OSError:
+                pass
+        return fallback
+    local = _appdata("LOCALAPPDATA", h / "AppData/Local") \
         if platform.system() == "Windows" else h / ".cache"
+    roaming = _appdata("APPDATA", h / "AppData/Roaming") \
+        if platform.system() == "Windows" else h / ".config"
     defs = [
         ("dev-pip", "pip 缓存", "Python 包下载缓存，删后需要时重新下载", "低",
-         [local / "pip/Cache" if platform.system() == "Windows" else h / ".cache/pip"], False),
+         [local / "pip/Cache", h / ".cache/pip"], False),
         ("dev-npm", "npm 缓存", "npm 包缓存 _cacache，删后重新下载", "低",
          [h / ".npm/_cacache"], False),
         ("dev-yarn", "Yarn 缓存", "Yarn 包缓存，删后重新下载", "低",
@@ -2387,12 +2403,7 @@ def dev_cache_definitions(home: Path | None = None):
         ("dev-composer", "Composer 缓存", "PHP 包缓存，删后重新下载", "低",
          [h / ".cache/composer", local / "Composer"], False),
         ("dev-vscode", "VS Code 缓存", "编辑器缓存 CachedData/Cache（不动扩展和设置）", "低",
-         [(Path(os.environ.get("APPDATA", h / "AppData/Roaming"))
-           if platform.system() == "Windows" else h / ".config")
-          / "Code/Cache",
-          (Path(os.environ.get("APPDATA", h / "AppData/Roaming"))
-           if platform.system() == "Windows" else h / ".config")
-          / "Code/CachedData"], False),
+         [roaming / "Code/Cache", roaming / "Code/CachedData"], False),
     ]
     if platform.system() == "Darwin":
         defs.append(("dev-xcode", "Xcode DerivedData", "Xcode 构建缓存，删后重新编译", "低",

@@ -129,9 +129,25 @@ def main(argv=None) -> int:
     fd.add_argument("--older-days", type=float); fd.add_argument("--newer-days", type=float)
     fd.add_argument("--ext", help="扩展名逗号分隔，如 mp4,mkv")
     fd.add_argument("--name", default=""); fd.add_argument("--limit", type=int, default=500)
+    ins = sub.add_parser("insights", help="深度洞察：重复文件夹/旧安装包/实际占用/回收计划（只读，清理需确认）")
+    ins.add_argument("path", nargs="?", default=".")
+    ins.add_argument("--days", type=float, default=90, help="安装包放了多少天算旧（默认90）")
+    ins.add_argument("--min-mb", type=float, default=10, help="安装包最小 MB（默认10）")
+    ins.add_argument("--archives", action="store_true", help="连旧压缩包一起列（中风险）")
+    ins.add_argument("--growth-mb-day", type=float, help="每天大约增长多少 MB，用于涨满预测")
+    ins.add_argument("--target-gb", type=float, help="回收计划目标：想腾出多少 GB")
+    ins.add_argument("--clean-installers", action="store_true",
+                     help="预览确认后把旧安装包/未完成下载移入回收站")
+    ins.add_argument("--yes", action="store_true", help="跳过确认（慎用）")
     sub.add_parser("gui", help="打开图形界面")
     sub.add_parser("version", help="版本号")
     args = p.parse_args(argv)
+    # Windows 中文控制台常是 GBK，输出统一 UTF-8 且遇生僻字不崩
+    for _stream in (sys.stdout, sys.stderr):
+        try:
+            _stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError, OSError):
+            pass
 
     if args.cmd in (None, "gui"):
         from .gui import run_gui
@@ -139,6 +155,9 @@ def main(argv=None) -> int:
     if args.cmd == "version":
         print(f"{core.APP_NAME} v{core.VERSION}")
         return 0
+    if args.cmd == "insights":
+        from .insights import run_insights_cli
+        return run_insights_cli(args, core, _gate_or_exit)
     if args.cmd == "scan":
         if not Path(args.path).exists():
             print(f"路径不存在：{args.path}")
