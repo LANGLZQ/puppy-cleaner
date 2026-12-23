@@ -16,7 +16,7 @@ class V13Base(unittest.TestCase):
         self.home.mkdir()
         self.old_home = os.environ.get("HOME")
         self.old_trash = os.environ.get("PUPPY_CLEANER_TRASH_DIR")
-        os.environ["HOME"] = str(self.home)
+        os.environ["HOME"] = str(self.home); os.environ["USERPROFILE"] = str(self.home)
         os.environ["PUPPY_CLEANER_TRASH_DIR"] = str(self.home / ".puppy-cleaner-trash")
         self.work = self.root / "work"
         self.work.mkdir()
@@ -77,7 +77,7 @@ class TestFileOps(V13Base):
         self.assertEqual(res.done, [])
         self.assertTrue((self.work / "keep.txt").exists())
         # 保护目录：/etc 不删不移（只做计划级断言，不真动）
-        res = core.execute_file_operation([Path("/etc/hosts")], "trash",
+        res = core.execute_file_operation([core.protected_roots()[0]], "trash",
                                           confirmed=True)
         self.assertEqual(res.done, [])
         self.assertTrue(any("保护" in s for s in res.skipped))

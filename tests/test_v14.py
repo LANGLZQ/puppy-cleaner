@@ -20,7 +20,7 @@ class V14Base(unittest.TestCase):
         self.home.mkdir()
         self.old_home = os.environ.get("HOME")
         self.old_trash = os.environ.get("PUPPY_CLEANER_TRASH_DIR")
-        os.environ["HOME"] = str(self.home)
+        os.environ["HOME"] = str(self.home); os.environ["USERPROFILE"] = str(self.home)
         os.environ["PUPPY_CLEANER_TRASH_DIR"] = str(self.home / ".puppy-cleaner-trash")
         self.work = self.root / "work"
         self.work.mkdir()
