@@ -19,6 +19,56 @@
   按置信度（高/中）分类列出大小和理由；高置信度可一键自动全清（预览确认后进回收站可找回），
   中置信度默认不自动删；注册表卸载项指向不存在路径只提示、绝不删注册表；
   系统厂商目录、用户数据（文档/桌面/微信文件）、白名单一律不碰。
+- **已装软件+卸载**（v1.2，学 Geek Uninstaller/CCleaner）：Windows 注册表 /
+  Linux dpkg+.desktop / macOS /Applications 列表（版本/大小/发布者）；
+  确认后调用系统卸载命令，卸载后自动扫描相关残留并提示；注册表只提示不删。
+- **定时自动清理**（v1.2，学 CCleaner）：间隔天数+时刻+类别，只允许低风险
+  安全类别（回收站/微信等危险类别自动剔除），进回收站、每次写日志；
+  可挂系统计划任务（schtasks/crontab）无人值守，绝不静默删用户文件。
+- **大文件搬移**（v1.2，学 360 C盘搬移）：预览确认后移到其他盘，同名自动
+  改名不覆盖，可选原位置留快捷方式，搬移有记录可查。
+- **treemap 块状图**（v1.2，学 WizTree/WinDirStat）：squarify 布局，
+  块越大占得越多，点块看路径。
+- **文件名搜索**（v1.2，学 Everything）：子串/通配符、空格=且、!排除、|=或，
+  限定目录、排序、CSV 导出；无 NTFS MFT 索引，整盘搜索比 Everything 慢。
+- **界面**（v1.2）：深色/浅色一键切换、状态栏醒目提示、按钮分组、主操作高亮。
+- **文件管理增强**（v1.3，学 WizTree/TreeSize/ncdu 列表内操作）：大文件/旧文件/搜索
+  列表内直接复制、移动、删除到回收站、重命名、复制路径、打开所在位置；
+  全部预览确认、同名不覆盖、系统目录与白名单保护（复制只读源文件除外）。
+- **清理前后对比报告**（v1.3，学 CCleaner 分析结果保存/TreeSize 报告）：清理后自动
+  生成前后对比（每类清理前→后、实际释放、磁盘可用空间变化），可保存 HTML/文本
+  报告、一键复制到剪贴板分享；注明进回收站后清空才真正释放，不虚报。
+- **密码保护白名单**（v1.3，学火绒密码保护）：可给白名单修改与执行清理加密码锁，
+  本地只存 PBKDF2 哈希不存明文；诚实说明只防顺手改动/误删，防不住能读写你
+  用户目录的人，不是加密保险箱；开启后定时清理暂停、需手动输密码清理。
+- **清理日志笔记**（v1.3）：每次清理/文件操作自动记一条带时间戳日志，也可手动
+  记笔记（如「微信文件下月再清」），可一键复制日志。
+- **回收站可靠回退**（v1.3 修复 Windows 打包测试失败）：Windows 先走系统回收站，
+  不可用（CI/无回收站的盘）自动回退隔离区可找回；可用环境变量
+  `PUPPY_CLEANER_TRASH_DIR` 指定隔离区（便携/测试三平台行为一致）。
+- **深度分析**（v1.4，学 WinDirStat/TreeSize/FolderSizes/Czkawka/ClearDisk/duf）：
+  文件类型与大类（视频/图片/文档…）统计、年龄分布（最近7天→1年以上）、
+  扫描 JSON 报告导出；空文件夹/0 字节文件/失效链接/失效快捷方式扫描清理；
+  开发产物扫描（node_modules/__pycache__/.venv/target 等，通用名必须有
+  package.json/Cargo.toml 等标记文件才判定，裸 build/dist 绝不误报，标风险
+  等级与删后恢复方式）+ 全局开发缓存（pip/npm/Cargo/Gradle/VS Code/Xcode 等）；
+  重复文件按保留策略清理副本（保留最新/最旧/路径最短，每组至少留一份）；
+  开机启动项只读清单（失效项标记，绝不擅自禁用，注册表只读不删）；
+  所有磁盘/分区容量总览；文件名正则搜索。
+- **隔离区管理**（v1.4，学火绒隔离区/回收站）：隔离时记录原路径清单，
+  可列表查看、一键恢复到原位（同名自动改名不覆盖）、按天数永久清理旧项
+  真正释放空间（预览+确认+密码闸门）；Windows 系统回收站里的文件仍去
+  系统回收站恢复，如实说明。
+- **自定义清理规则**（v1.4，学 BleachBit 自定义规则）：在
+  `~/.puppy-cleaner-rules.json` 写 `[{"name":"我的缓存","path":"~/某软件/cache","pattern":"*.log"}]`，
+  规则透明可审计；指向系统保护目录/家目录/磁盘根的规则一律拒绝，风险统一
+  标中默认不勾，清理仍预览确认进回收站。
+- **界面**（v1.4）：新增「深度分析」页签（9 页签）、垃圾页一键扫描开发缓存、
+  空间页导出 JSON、搜索页正则开关、Ctrl+F 跳搜索、窗口加大；
+  后台任务结果改队列回主线程更新（修 tkinter 线程安全隐患）。
+- **不加桌面宠物/截图录屏/通用笔记/剪贴板历史/密码箱**：与磁盘清理不契合，
+  桌面宠物常驻打扰、其余是独立小软件的活；只映射了契合的部分（文件管理、
+  截图式报告、密码锁白名单、清理笔记、报告一键复制）。
 - **文件粉碎**（学 BleachBit）：多轮覆写删除（SSD 上效果有限，如实说明）。
 - **系统提示**（学 Dism++/360）：WinSxS 不直接删、提示 DISM 命令；休眠文件/虚拟内存提示大小和处理方法，不擅自操作。
 - **安全底线**：扫描只看不删；系统关键目录保护名单；清理必须确认；可回收量真实不虚报。
@@ -43,6 +93,28 @@ python disk_cleaner.py shred secret.txt            # 粉碎文件
 python disk_cleaner.py leftover                    # 扫描卸载残留（只看不删）
 python disk_cleaner.py auto-clean                  # 预览确认后一键清高置信度残留
 python disk_cleaner.py auto-clean --all            # 连中置信度一起清（慎用）
+python disk_cleaner.py apps                        # 已装软件列表
+python disk_cleaner.py uninstall <软件名>          # 确认后卸载+残留提示
+python disk_cleaner.py schedule                    # 查看定时清理配置
+python disk_cleaner.py schedule-set --enable --days 7 --time 03:00 --keys temp,cache
+python disk_cleaner.py schedule-run                # 到期执行（供计划任务调用）
+python disk_cleaner.py move C:\ --to D:\大文件 --min-mb 500 --shortcut
+python disk_cleaner.py search "*.mp4|report !draft" D:\ --csv hits.csv
+python disk_cleaner.py scan D:\ --snapshot snap.json   # 保存快照
+python disk_cleaner.py scan D:\ --compare snap.json    # 对比空间变化
+python disk_cleaner.py analyze D:\                     # 类型/大类/年龄分布
+python disk_cleaner.py scan D:\ --json report.json     # JSON 报告导出
+python disk_cleaner.py dev D:\code                      # 项目开发产物扫描
+python disk_cleaner.py dev --clean                     # 全局开发缓存清理(预览确认)
+python disk_cleaner.py clutter D:\ --clean             # 空文件夹/0字节/失效链接
+python disk_cleaner.py dup D:\ --keep newest --clean   # 重复副本清理(保留最新)
+python disk_cleaner.py quarantine list                 # 隔离区列表
+python disk_cleaner.py quarantine restore              # 恢复到原路径
+python disk_cleaner.py quarantine purge --days 30      # 永久清隔离区旧项
+python disk_cleaner.py startup                         # 启动项清单(只读)
+python disk_cleaner.py disks                           # 磁盘容量总览
+python disk_cleaner.py rules --clean                   # 自定义规则清理
+python disk_cleaner.py search "report-\d+" D:\ --regex # 正则搜索
 ```
 
 ## 说明
@@ -53,4 +125,11 @@ python disk_cleaner.py auto-clean --all            # 连中置信度一起清（
 
 ## 路线图
 
-定时自动清理、C盘大文件一键搬移、treemap 块状图、注册表清理（谨慎评估）。
+注册表清理（谨慎评估，默认只提示不删）、NTFS MFT 直读加速（需管理员权限，
+Python 实现难度高）、Android 版（后续）。
+
+## v1.5
+```
+python disk_cleaner.py find D:\\ --min-mb 500 --older-days 365 --ext mp4,mkv
+```
+组合条件只读查找。
