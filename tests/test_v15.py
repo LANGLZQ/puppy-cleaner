@@ -11,5 +11,5 @@ class T(unittest.TestCase):
    self.assertEqual([h.path.name for h in hits],["big.mp4"])
    self.assertEqual(len(advanced_find(d,name_contains="NOTE")),1)
    self.assertEqual(advanced_find(d,min_bytes=99999),[])
-   self.assertEqual(VERSION,"1.5.0")
+   self.assertEqual(VERSION,"1.5.1")
 if __name__=="__main__": unittest.main()

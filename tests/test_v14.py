@@ -55,7 +55,7 @@ class TestAnalyze(V14Base):
         self.assertEqual(ages["最近7天"], 4500)
         out = core.export_scan_json(r, self.root / "r.json")
         data = json.loads(out.read_text(encoding="utf-8"))
-        self.assertEqual(data["version"], "1.5.0")
+        self.assertEqual(data["version"], "1.5.1")
         self.assertTrue(data["types"] and data["ages"])
 
 

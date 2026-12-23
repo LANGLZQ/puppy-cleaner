@@ -106,7 +106,7 @@ class TestDiskCleaner(unittest.TestCase):
     def test_human_and_version(self):
         self.assertEqual(core.human(512), "512 B")
         self.assertIn("KB", core.human(2048))
-        self.assertEqual(core.VERSION, "1.5.0")
+        self.assertEqual(core.VERSION, "1.5.1")
 
     def _leftover_fixture(self):
         pf = self.root / "Program Files"; pf.mkdir()
