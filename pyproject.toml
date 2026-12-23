@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "puppy-cleaner"
-version = "1.4.0"
+version = "1.5.1"
 description = "小狗磁盘清理：空间分析、垃圾清理、大文件/重复文件查找（无广告无捆绑）"
 requires-python = ">=3.10"
 dependencies = []

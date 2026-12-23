@@ -1,4 +1,24 @@
 # 更新日志
+## 未发布小优化（2026-12-23，不升版，仍 v1.5.1）
+广搜竞品（WizTree/WinDirStat/TreeSize/SpaceSniffer/Everything/Czkawka/dupeGuru/
+BleachBit/Geek/Revo/CleanMyMac/DaisyDisk/腾讯柠檬/Pearcleaner/Mole/QDirStat/
+ncdu/gdu/dust 及 GitHub 的 DiskPilot/Legroom/FreeMyDisk/MacOSCleaner，详见
+RESEARCH.md）后补真缺口，独立新模块 diskcore/insights.py：
+- 重复文件夹（学 dupeGuru Folders+参考目录保护）：结构指纹分组后内容哈希
+  验证，整棵一致才报，嵌套只报最外层防重复计数，保留路径最短/参考目录一份
+- 旧安装包/镜像/未完成下载残留（学 MacOSCleaner 遗忘安装包）：默认 90 天
+  +10MB，.crdownload/.part 7 天高置信度，压缩包默认不报需 --archives；
+  CLI insights --clean-installers 预览确认+密码闸门进回收站/隔离区
+- 实际占用口径（学 TreeSize/DiskPilot/gdu）：逻辑 vs allocated、硬链接组
+  明说删一份释放 0 不虚报，Windows 无 st_blocks 如实标注未知
+- 回收计划与涨满预测（学 TreeSize 增长追踪/FreeMyDisk Dashboard）：按
+  可回收量/风险排序累计到目标，快照回归算增速、估几天到 90% 警戒线
+- CLI 输出统一 UTF-8（Windows GBK 控制台不崩）；测试 57 个全过（新增 8 个），
+  临时目录真跑 insights 预览/取消/确认清理进隔离区演示
+## v1.5.1（2026-12-23）
+- 修 Windows 打包测试失败：文件操作计划不再遍历系统保护目录算大小（System32 体积大/无权限会卡死报错，拦截逻辑不变）；开发缓存扫描在假 HOME/便携模式下不再误用真实 LOCALAPPDATA/APPDATA（指向 home 外时按 home 推导），pip 缓存同时认 AppData 与 ~/.cache 两种位置。
+- 版本一致性：pyproject 由滞后的 1.4.0 同步到与程序一致。
+
 ## v1.5.0（2026-12-23）
 - 组合条件查找（学 WinDirStat 2.x 按名/大小/类型搜索、Czkawka 过滤）：`find 目录 --min-mb/--max-mb/--older-days/--newer-days/--ext/--name` 同时满足才列，只读不删，跳符号链接目录防环。调研 WizTree 4.35、WinDirStat 2.9.3/2.10beta、BleachBit 6.0.6、Czkawka 三阶段去重/相似图片、SpaceSniffer 实时treemap、QDirStat/ncdu。
 

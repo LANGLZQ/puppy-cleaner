@@ -133,3 +133,14 @@ Python 实现难度高）、Android 版（后续）。
 python disk_cleaner.py find D:\\ --min-mb 500 --older-days 365 --ext mp4,mkv
 ```
 组合条件只读查找。
+
+## 深度洞察（2026-12-23 小优化，不升版，调研见 RESEARCH.md）
+```
+python disk_cleaner.py insights D:\ --growth-mb-day 100 --target-gb 20
+python disk_cleaner.py insights ~/Downloads --clean-installers  # 预览确认进回收站
+```
+重复文件夹（整棵目录内容完全一致才报、保留一份、嵌套只报最外层）、
+旧安装包/镜像/未完成下载残留（默认 90 天+10MB，压缩包需 --archives）、
+逻辑大小 vs 实际占用+硬链接组（删一份硬链接释放 0 不虚报；Windows 读不到
+实际占用时如实标注）、回收计划（按可回收量/风险排序）与涨满预测。
+全部先只读预览，清理仍确认后进回收站/隔离区可找回。
