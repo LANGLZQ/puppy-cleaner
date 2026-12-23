@@ -1,5 +1,6 @@
 # 更新日志
 ## 未发布小优化（2026-12-23，不升版，仍 v1.5.1）
+- 再修 Windows 打包测试失败（dev-pip 大小串真实缓存）：LOCALAPPDATA/APPDATA 统一走隔离 helper，环境变量指向 home 之外（假 HOME/便携模式）时一律按 home 推导，开发缓存/垃圾定义/残留根目录三处全覆盖；测试模拟 Windows+真实 AppData 诱饵验证不串不删，环境变量用完恢复不泄漏。
 广搜竞品（WizTree/WinDirStat/TreeSize/SpaceSniffer/Everything/Czkawka/dupeGuru/
 BleachBit/Geek/Revo/CleanMyMac/DaisyDisk/腾讯柠檬/Pearcleaner/Mole/QDirStat/
 ncdu/gdu/dust 及 GitHub 的 DiskPilot/Legroom/FreeMyDisk/MacOSCleaner，详见
