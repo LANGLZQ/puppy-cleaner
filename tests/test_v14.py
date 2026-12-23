@@ -18,20 +18,25 @@ class V14Base(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.home = self.root / "home"
         self.home.mkdir()
-        self.old_home = os.environ.get("HOME")
-        self.old_trash = os.environ.get("PUPPY_CLEANER_TRASH_DIR")
+        self.old_env = {k: os.environ.get(k) for k in
+                        ("HOME", "USERPROFILE", "LOCALAPPDATA", "APPDATA",
+                         "PUPPY_CLEANER_TRASH_DIR")}
+        self.old_home = self.old_env["HOME"]
+        self.old_trash = self.old_env["PUPPY_CLEANER_TRASH_DIR"]
         os.environ["HOME"] = str(self.home); os.environ["USERPROFILE"] = str(self.home)
+        # 假 HOME 下 AppData 也指向假目录，绝不串真实用户目录
+        os.environ["LOCALAPPDATA"] = str(self.home / "AppData/Local")
+        os.environ["APPDATA"] = str(self.home / "AppData/Roaming")
         os.environ["PUPPY_CLEANER_TRASH_DIR"] = str(self.home / ".puppy-cleaner-trash")
         self.work = self.root / "work"
         self.work.mkdir()
 
     def tearDown(self):
-        if self.old_home:
-            os.environ["HOME"] = self.old_home
-        if self.old_trash:
-            os.environ["PUPPY_CLEANER_TRASH_DIR"] = self.old_trash
-        else:
-            os.environ.pop("PUPPY_CLEANER_TRASH_DIR", None)
+        for k, v in self.old_env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
         self.tmp.cleanup()
 
 
@@ -118,8 +123,26 @@ class TestDevArtifacts(V14Base):
         (pip / "wheel").write_bytes(b"x" * 3000)
         npm = self.home / ".npm" / "_cacache"; npm.mkdir(parents=True)
         (npm / "blob").write_bytes(b"x" * 1000)
+        # 模拟 Windows CI：LOCALAPPDATA/APPDATA 仍指向假 HOME 之外的
+        # 真实用户目录，里面有大 pip 缓存，绝不能串进来算大小/被清理
+        real_local = self.root / "real-user" / "AppData" / "Local"
+        real_pip = real_local / "pip" / "Cache"; real_pip.mkdir(parents=True)
+        (real_pip / "big.whl").write_bytes(b"x" * 3335845)
+        os.environ["LOCALAPPDATA"] = str(real_local)
+        os.environ["APPDATA"] = str(self.root / "real-user" / "AppData" / "Roaming")
+        from unittest import mock
+        with mock.patch.object(core.platform, "system", return_value="Windows"):
+            cats = {c.key: c for c in core.scan_dev_caches()}
+            self.assertEqual(cats["dev-pip"].size, 3000)
+            for c in cats.values():
+                for p in c.paths:
+                    self.assertNotIn("real-user", str(p))
+            # junk/残留根目录同样不串真实 AppData
+            for _label, root in core.leftover_roots():
+                self.assertNotIn("real-user", str(root))
         cats = {c.key: c for c in core.scan_dev_caches()}
         self.assertEqual(cats["dev-pip"].size, 3000)
+        self.assertTrue((real_pip / "big.whl").exists())
         self.assertEqual(cats["dev-npm"].size, 1000)
         res = core.clean_categories([cats["dev-pip"]])
         self.assertGreaterEqual(res.removed, 1)
