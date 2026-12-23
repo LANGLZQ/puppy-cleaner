@@ -208,14 +208,41 @@ def _home() -> Path:
     return Path(env_home).expanduser() if env_home else Path.home()
 
 
+def _appdata_dir(env_name: str, fallback: Path, home: Path) -> Path:
+    """取 LOCALAPPDATA/APPDATA，但绝不串到 home 之外。
+
+    测试假 HOME / 便携模式下，环境变量仍指向真实用户的 AppData，
+    直接用会把真实 pip 缓存等算进来（Windows CI 上 dev-pip 大小
+    对不上就是这么来的），清理时更会误删真实数据。环境变量不在
+    home 之内时一律按 home 推导。"""
+    env = os.environ.get(env_name)
+    if env:
+        ep = Path(env).expanduser()
+        for cand_home, cand_env in ((home, ep),
+                                    (_safe_resolve(home), _safe_resolve(ep))):
+            try:
+                cand_env.absolute().relative_to(cand_home.absolute())
+                return ep
+            except ValueError:
+                continue
+    return fallback
+
+
+def _safe_resolve(p: Path) -> Path:
+    try:
+        return p.resolve()
+    except OSError:
+        return p.absolute()
+
+
 def junk_definitions() -> list[tuple[str, str, str, str, list[Path], bool]]:
     """返回 (key, 名称, 说明, 风险, 路径列表, 是否用户数据)。规则透明可见。"""
     h = _home()
     sysname = platform.system()
     defs = []
     if sysname == "Windows":
-        local = Path(os.environ.get("LOCALAPPDATA", h / "AppData/Local"))
-        roaming = Path(os.environ.get("APPDATA", h / "AppData/Roaming"))
+        local = _appdata_dir("LOCALAPPDATA", h / "AppData/Local", h)
+        roaming = _appdata_dir("APPDATA", h / "AppData/Roaming", h)
         windir = Path(os.environ.get("SystemRoot", r"C:\Windows"))
         defs += [
             ("temp", "临时文件", "超过 24 小时的临时文件（正在用的不碰）", "低",
@@ -640,8 +667,8 @@ def leftover_roots() -> list[tuple[str, Path]]:
     if sysname == "Windows":
         pf = Path(os.environ.get("ProgramFiles", r"C:\Program Files"))
         pf86 = Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"))
-        local = Path(os.environ.get("LOCALAPPDATA", h / "AppData/Local"))
-        roaming = Path(os.environ.get("APPDATA", h / "AppData/Roaming"))
+        local = _appdata_dir("LOCALAPPDATA", h / "AppData/Local", h)
+        roaming = _appdata_dir("APPDATA", h / "AppData/Roaming", h)
         progdata = Path(os.environ.get("ProgramData", r"C:\ProgramData"))
         return [("Program Files", pf), ("Program Files (x86)", pf86),
                 ("AppData/Local", local), ("AppData/Roaming", roaming),
@@ -2362,21 +2389,9 @@ def dev_cache_definitions(home: Path | None = None):
     """全局开发工具缓存（包管理器缓存等）。返回 scan_junk 可用的定义元组。
     风险：低=删后自动重下/重建；中=重下载量大或含工具链，默认不勾。"""
     h = Path(home) if home else _home()
-    def _appdata(env_name, fallback):
-        # 环境变量指向 home 之外时不用：测试假 HOME / 便携模式下真实 AppData 会串数据，
-        # 也是 Windows CI 上开发缓存大小对不上的根源。
-        env = os.environ.get(env_name)
-        if env:
-            ep = Path(env)
-            try:
-                if ep.resolve() == h.resolve() or h.resolve() in ep.resolve().parents:
-                    return ep
-            except OSError:
-                pass
-        return fallback
-    local = _appdata("LOCALAPPDATA", h / "AppData/Local") \
+    local = _appdata_dir("LOCALAPPDATA", h / "AppData/Local", h) \
         if platform.system() == "Windows" else h / ".cache"
-    roaming = _appdata("APPDATA", h / "AppData/Roaming") \
+    roaming = _appdata_dir("APPDATA", h / "AppData/Roaming", h) \
         if platform.system() == "Windows" else h / ".config"
     defs = [
         ("dev-pip", "pip 缓存", "Python 包下载缓存，删后需要时重新下载", "低",
